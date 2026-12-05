@@ -125,6 +125,9 @@ class Broadcast:
     def channels(self) -> Any:
         return self.discovery.channels()
 
+    def channel_health(self) -> Any:
+        return self.discovery.channel_health()
+
     # --- Internal ---
 
     def request(

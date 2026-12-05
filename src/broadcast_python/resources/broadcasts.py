@@ -50,3 +50,8 @@ class Broadcasts(BaseResource):
 
     def statistics_links(self, id: Id, **params: Any) -> Any:  # noqa: A002
         return self._get("/api/v1/broadcasts/{}/statistics/links".format(id), params)
+
+    def diagnostics(self, id: Id) -> Any:  # noqa: A002
+        """Why a broadcast is slow, stuck or failing: progress, pacing, errors,
+        server room, an estimate and findings (Broadcast 3.13+)."""
+        return self._get("/api/v1/broadcasts/{}/diagnostics".format(id))

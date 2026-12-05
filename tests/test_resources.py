@@ -66,6 +66,14 @@ class TestDiscovery(unittest.TestCase):
         client.channels()
         self.assertEqual(path_of(opener.last["url"]), "/api/v1/channels")
 
+    def test_channel_health(self):
+        client, opener, _ = make_client()
+        client.discovery.channel_health()
+        self.assertEqual(opener.last["method"], "GET")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/channel_health")
+        client.channel_health()
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/channel_health")
+
 
 class TestSubscribers(unittest.TestCase):
     def test_list_and_find(self):
@@ -183,6 +191,10 @@ class TestBroadcasts(unittest.TestCase):
         client.broadcasts.statistics_links(5)
         self.assertEqual(path_of(opener.last["url"]), "/api/v1/broadcasts/5/statistics/links")
 
+        client.broadcasts.diagnostics(5)
+        self.assertEqual(opener.last["method"], "GET")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/broadcasts/5/diagnostics")
+
 
 class TestSequences(unittest.TestCase):
     def test_crud(self):
@@ -238,6 +250,21 @@ class TestSequences(unittest.TestCase):
         client.sequences.diagnostics(3)
         self.assertEqual(opener.last["method"], "GET")
         self.assertEqual(path_of(opener.last["url"]), "/api/v1/sequences/3/diagnostics")
+
+    def test_list_subscribers_filters(self):
+        client, opener, _ = make_client()
+        client.sequences.list_subscribers(3, status="active", step_id=5, waiting_for_room=True)
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/sequences/3/list_subscribers")
+        self.assertEqual(
+            query_of(opener.last["url"]),
+            {"page": ["1"], "status": ["active"], "step_id": ["5"], "waiting_for_room": ["true"]},
+        )
+
+        client.sequences.list_subscribers(3, waiting_for_room=False)
+        self.assertEqual(query_of(opener.last["url"]), {"page": ["1"], "waiting_for_room": ["false"]})
+
+        client.sequences.list_subscribers(3)
+        self.assertEqual(query_of(opener.last["url"]), {"page": ["1"]})
 
     def test_steps(self):
         client, opener, _ = make_client()
@@ -392,6 +419,10 @@ class TestEmailServers(unittest.TestCase):
 
         client.email_servers.copy_to_channel(8, 42)
         self.assertEqual(opener.last["body"], {"target_channel_id": 42})
+
+        client.email_servers.usage(8)
+        self.assertEqual(opener.last["method"], "GET")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/email_servers/8/usage")
 
     def test_update_strips_bullet_masked_credentials(self):
         messages = []

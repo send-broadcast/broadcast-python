@@ -198,6 +198,7 @@ client.broadcasts.cancel_schedule(id)
 client.broadcasts.statistics(id)
 client.broadcasts.statistics_timeline(id)
 client.broadcasts.statistics_links(id)
+client.broadcasts.diagnostics(id)  # Broadcast 3.13+: why it is slow, stuck or failing; findings
 ```
 
 ### Sequences
@@ -207,6 +208,8 @@ client.sequences.get(id, include_steps=True)
 client.sequences.add_subscriber(id, email="ada@example.com")
 client.sequences.remove_subscriber(id, "ada@example.com")
 client.sequences.diagnostics(id)  # Broadcast 3.13+: backlog, server room, errors, findings
+# Filters (Broadcast 3.13+): status, step_id, waiting_for_room
+client.sequences.list_subscribers(id, status="active", step_id=5, waiting_for_room=True)
 client.sequences.create_step(id, subject="Day 1")
 client.sequences.move_step(id, step_id, under_id)
 ```
@@ -352,6 +355,10 @@ deleting need `file_assets_write`.
 
 ### Email servers
 
+```python
+client.email_servers.usage(id)  # Broadcast 3.13+: hourly limit used by email type, room left, findings
+```
+
 **Credential redaction guard.** The API returns credentials bullet-masked
 (`••••••••`). A naive fetch-modify-save would write those bullets back and
 destroy a working SMTP password. `update()` strips any credential field whose
@@ -438,6 +445,7 @@ This is the only endpoint that accepts `Idempotency-Key`.
 ```python
 client.whoami()   # token identity and permissions
 client.status()   # channel readiness — check before a send
+client.channel_health()  # Broadcast 3.13+: what is wrong; findings name the next diagnostics call
 client.prime()    # full capability manifest
 client.skill()    # plain-text agent skill manifest (a str)
 ```

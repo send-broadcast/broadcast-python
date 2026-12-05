@@ -1,4 +1,4 @@
-from typing import Any, Union
+from typing import Any, Dict, Optional, Union
 
 from .base import BaseResource
 
@@ -47,8 +47,25 @@ class Sequences(BaseResource):
         body = {"subscriber": {"email": email}}
         return self._delete("/api/v1/sequences/{}/remove_subscriber".format(sequence_id), body)
 
-    def list_subscribers(self, sequence_id: Id, page: int = 1) -> Any:
-        return self._get("/api/v1/sequences/{}/list_subscribers".format(sequence_id), {"page": page})
+    def list_subscribers(
+        self,
+        sequence_id: Id,
+        page: int = 1,
+        status: Optional[str] = None,
+        step_id: Optional[Id] = None,
+        waiting_for_room: Optional[bool] = None,
+    ) -> Any:
+        """The filters (Broadcast 3.13+) are sent only when given: ``status``
+        (active, completed, paused, busy, error, removed), ``step_id``, and
+        ``waiting_for_room`` (sent as ``true``/``false``)."""
+        params: Dict[str, Any] = {"page": page}
+        if status is not None:
+            params["status"] = status
+        if step_id is not None:
+            params["step_id"] = step_id
+        if waiting_for_room is not None:
+            params["waiting_for_room"] = "true" if waiting_for_room else "false"
+        return self._get("/api/v1/sequences/{}/list_subscribers".format(sequence_id), params)
 
     def diagnostics(self, sequence_id: Id) -> Any:
         """Why subscribers do or do not get the sequence email, in one read (Broadcast 3.13+)."""

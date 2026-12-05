@@ -55,6 +55,11 @@ class EmailServers(BaseResource):
         body = {"target_channel_id": target_channel_id}
         return self._post("/api/v1/email_servers/{}/copy_to_channel".format(id), body)
 
+    def usage(self, id: Id) -> Any:  # noqa: A002
+        """The hourly limit used by email type, room left per type, a provider
+        block, what waits for room, and findings (Broadcast 3.13+)."""
+        return self._get("/api/v1/email_servers/{}/usage".format(id))
+
     def _scrub(self, attrs: Dict[str, Any]) -> Dict[str, Any]:
         scrubbed = {}
         for key, value in attrs.items():
