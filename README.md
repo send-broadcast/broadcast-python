@@ -206,6 +206,7 @@ client.broadcasts.statistics_links(id)
 client.sequences.get(id, include_steps=True)
 client.sequences.add_subscriber(id, email="ada@example.com")
 client.sequences.remove_subscriber(id, "ada@example.com")
+client.sequences.diagnostics(id)  # Broadcast 3.13+: backlog, server room, errors, findings
 client.sequences.create_step(id, subject="Day 1")
 client.sequences.move_step(id, step_id, under_id)
 ```

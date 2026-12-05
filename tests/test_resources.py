@@ -235,6 +235,10 @@ class TestSequences(unittest.TestCase):
         client.sequences.list_subscribers(3, page=2)
         self.assertEqual(query_of(opener.last["url"])["page"], ["2"])
 
+        client.sequences.diagnostics(3)
+        self.assertEqual(opener.last["method"], "GET")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/sequences/3/diagnostics")
+
     def test_steps(self):
         client, opener, _ = make_client()
         client.sequences.list_steps(3)

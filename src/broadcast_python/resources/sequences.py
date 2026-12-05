@@ -50,6 +50,10 @@ class Sequences(BaseResource):
     def list_subscribers(self, sequence_id: Id, page: int = 1) -> Any:
         return self._get("/api/v1/sequences/{}/list_subscribers".format(sequence_id), {"page": page})
 
+    def diagnostics(self, sequence_id: Id) -> Any:
+        """Why subscribers do or do not get the sequence email, in one read (Broadcast 3.13+)."""
+        return self._get("/api/v1/sequences/{}/diagnostics".format(sequence_id))
+
     # --- Steps ---
     #
     # Steps hang off the sequences resource rather than a top-level one,
