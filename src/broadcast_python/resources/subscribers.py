@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from .base import BaseResource
 
@@ -21,6 +21,31 @@ class Subscribers(BaseResource):
 
     def find(self, email: str) -> Any:
         return self._get("/api/v1/subscribers/find.json", {"email": email})
+
+    def engagement(
+        self,
+        email: Optional[str] = None,
+        id: Optional[Union[str, int]] = None,  # noqa: A002
+        type: Optional[str] = None,  # noqa: A002
+        page: Optional[int] = None,
+    ) -> Any:
+        """A subscriber's sends, opens, clicks, bounces, complaints and
+        unsubscribes in this channel, newest first, 250 per page (with
+        ``pagination``). Name the subscriber by ``email`` or ``id``. ``type``
+        is one of sent, delivered, opened, machine_opened, clicked,
+        bot_clicked, bounced, complained, unsubscribed (Broadcast 3.14+)."""
+        if email is None and id is None:
+            raise ValueError("engagement needs email or id")
+        params: Dict[str, Any] = {}
+        if email is not None:
+            params["email"] = email
+        if id is not None:
+            params["id"] = id
+        if type is not None:
+            params["type"] = type
+        if page is not None:
+            params["page"] = page
+        return self._get("/api/v1/subscribers/engagement", params)
 
     def create(self, **attrs: Any) -> Any:
         """Create or upsert a subscriber.

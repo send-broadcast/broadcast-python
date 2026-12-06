@@ -16,6 +16,14 @@ All notable changes to this project will be documented in this file.
   diagnostics call to make next, `GET /api/v1/channel_health` (Broadcast 3.13).
 - `sequences.list_subscribers` takes optional filters `status`, `step_id` and `waiting_for_room` (Broadcast 3.13),
   sent only when given.
+- `broadcasts.rendered(id, subscriber_id=None)`: the email as the send builds it (subject, preheader, html, text),
+  with the merge tags run for one subscriber or the preview's sample values, `GET /api/v1/broadcasts/{id}/rendered`
+  (Broadcast 3.14).
+- `subscribers.engagement(email=... | id=..., type=None, page=None)`: a subscriber's sends, opens, clicks, bounces,
+  complaints and unsubscribes, newest first, `GET /api/v1/subscribers/engagement` (Broadcast 3.14).
+- `webhook_endpoints.retry_delivery(id, delivery_id)`: send a delivery's event again now, as a new delivery with the
+  same event id, `POST /api/v1/webhook_endpoints/{id}/deliveries/{delivery_id}/retry` (Broadcast 3.14). Delivery
+  items from `deliveries` now carry `webhook_event_id`.
 
 ## [0.9.1] - 2026-11-17
 

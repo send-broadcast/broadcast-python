@@ -1,4 +1,4 @@
-from typing import Any, Union
+from typing import Any, Dict, Optional, Union
 
 from .base import BaseResource
 
@@ -55,3 +55,14 @@ class Broadcasts(BaseResource):
         """Why a broadcast is slow, stuck or failing: progress, pacing, errors,
         server room, an estimate and findings (Broadcast 3.13+)."""
         return self._get("/api/v1/broadcasts/{}/diagnostics".format(id))
+
+    def rendered(self, id: Id, subscriber_id: Optional[Id] = None) -> Any:  # noqa: A002
+        """The email as the send builds it: subject, preheader, html (the whole
+        document, with the footer, open pixel and tracked links) and text.
+        ``subscriber_id`` runs the merge tags for that subscriber (needs the
+        subscribers read permission too); without it the merge tags get the
+        preview's sample values. Read-only (Broadcast 3.14+)."""
+        params: Dict[str, Any] = {}
+        if subscriber_id is not None:
+            params["subscriber_id"] = subscriber_id
+        return self._get("/api/v1/broadcasts/{}/rendered".format(id), params)

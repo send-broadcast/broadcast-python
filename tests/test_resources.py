@@ -86,6 +86,19 @@ class TestSubscribers(unittest.TestCase):
         self.assertEqual(path_of(opener.last["url"]), "/api/v1/subscribers/find.json")
         self.assertEqual(query_of(opener.last["url"])["email"], ["a@b.com"])
 
+    def test_engagement(self):
+        client, opener, _ = make_client()
+        client.subscribers.engagement(email="a@b.com")
+        self.assertEqual(opener.last["method"], "GET")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/subscribers/engagement")
+        self.assertEqual(query_of(opener.last["url"]), {"email": ["a@b.com"]})
+
+        client.subscribers.engagement(id=7, type="clicked", page=2)
+        self.assertEqual(query_of(opener.last["url"]), {"id": ["7"], "type": ["clicked"], "page": ["2"]})
+
+        with self.assertRaises(ValueError):
+            client.subscribers.engagement()
+
     def test_create_wraps_under_subscriber(self):
         client, opener, _ = make_client()
         client.subscribers.create(email="a@b.com", first_name="Ada", tags=["vip"])
@@ -194,6 +207,16 @@ class TestBroadcasts(unittest.TestCase):
         client.broadcasts.diagnostics(5)
         self.assertEqual(opener.last["method"], "GET")
         self.assertEqual(path_of(opener.last["url"]), "/api/v1/broadcasts/5/diagnostics")
+
+    def test_rendered(self):
+        client, opener, _ = make_client()
+        client.broadcasts.rendered(5)
+        self.assertEqual(opener.last["method"], "GET")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/broadcasts/5/rendered")
+        self.assertEqual(query_of(opener.last["url"]), {})
+
+        client.broadcasts.rendered(5, subscriber_id=42)
+        self.assertEqual(query_of(opener.last["url"]), {"subscriber_id": ["42"]})
 
 
 class TestSequences(unittest.TestCase):
@@ -455,6 +478,10 @@ class TestWebhookEndpointsAndTransactionals(unittest.TestCase):
 
         client.webhook_endpoints.test(1)
         self.assertEqual(opener.last["body"], {"event_type": "test.webhook"})
+
+        client.webhook_endpoints.retry_delivery(1, 55)
+        self.assertEqual(opener.last["method"], "POST")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/webhook_endpoints/1/deliveries/55/retry")
 
         client.webhook_endpoints.test(1, "email.sent")
         self.assertEqual(opener.last["body"], {"event_type": "email.sent"})

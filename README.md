@@ -173,6 +173,9 @@ deterministic, so retrying is pure latency.
 ```python
 client.subscribers.list(page=1, is_active=True, tags=["vip"])
 client.subscribers.find("ada@example.com")
+# Broadcast 3.14+: sends, opens, clicks, bounces, complaints and unsubscribes, newest first; by email or id
+client.subscribers.engagement(email="ada@example.com")
+client.subscribers.engagement(id=42, type="clicked", page=2)
 client.subscribers.create(email="ada@example.com", tags=["vip"])
 client.subscribers.update("ada@example.com", first_name="Ada")
 client.subscribers.add_tags("ada@example.com", ["beta"])
@@ -199,6 +202,8 @@ client.broadcasts.statistics(id)
 client.broadcasts.statistics_timeline(id)
 client.broadcasts.statistics_links(id)
 client.broadcasts.diagnostics(id)  # Broadcast 3.13+: why it is slow, stuck or failing; findings
+client.broadcasts.rendered(id)  # Broadcast 3.14+: the email as sent: subject, preheader, html, text
+client.broadcasts.rendered(id, subscriber_id=42)  # merge tags for that subscriber, not sample values
 ```
 
 ### Sequences
@@ -500,6 +505,14 @@ and verification will fail.
 includes `subscribers.purged` and `subscribers.purge_failed`: a purge of the
 whole list sends one of these instead of a `subscriber.deleted` per subscriber.
 
+```python
+client.webhook_endpoints.deliveries(endpoint_id, page=1)  # each item carries webhook_event_id
+# Broadcast 3.14+: send a delivery's event again now, as a new delivery with the same
+# event id (drop event ids you already handled) and a new timestamp and signature.
+# status is "queued", or "held" while the endpoint is delayed.
+client.webhook_endpoints.retry_delivery(endpoint_id, delivery_id)
+```
+
 ---
 
 ## API Token Permissions
@@ -517,7 +530,7 @@ integration requires.
 | Templates | `templates_read` -- list, get, channel_design.get | `templates_write` -- create, update, delete |
 | Opt-In Forms | `opt_in_forms_read` -- list, get, analytics | `opt_in_forms_write` -- create, update, delete, create_variant, duplicate |
 | Email Servers | `email_servers_read` -- list, get | `email_servers_write` -- create, update, delete, test_connection, copy_to_channel (admin) |
-| Webhook Endpoints | `webhook_endpoints_read` -- list, get, deliveries | `webhook_endpoints_write` -- create, update, delete, test |
+| Webhook Endpoints | `webhook_endpoints_read` -- list, get, deliveries | `webhook_endpoints_write` -- create, update, delete, test, retry_delivery |
 | Autopilot | `autopilot_read` -- list, get, runs | `autopilot_write` -- create, update, delete, activate, pause, deactivate, trigger_run |
 | Channel Settings | `channel_settings_read` -- channel_settings.get, channel_design.get | `channel_settings_write` -- channel_settings.update, channel_design.update |
 | File Assets | `file_assets_read` -- list, get | `file_assets_write` -- upload, upload_base64, delete |
