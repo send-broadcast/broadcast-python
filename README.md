@@ -219,6 +219,21 @@ client.sequences.create_step(id, subject="Day 1")
 client.sequences.move_step(id, step_id, under_id)
 ```
 
+**Drafts (Broadcast 3.14+).** While subscribers are on a sequence's steps
+(`live` in the sequence JSON), step creates, updates, deletes and moves go to an
+unpublished draft: the response has the warning `saved_to_draft`, and
+subscribers keep following the published steps until you publish. Sequence
+settings and the entry tag apply at once. Step ids stay the same.
+
+```python
+client.sequences.list_steps(id, version="live")  # default: the draft when one exists
+client.sequences.get_step(id, step_id, version="draft")
+client.sequences.get(id, include_steps=True, version="live")
+client.sequences.draft(id)  # what publishing changes, where subscribers on removed steps move, publishable
+client.sequences.publish(id)  # no undo; ValidationError with errors[].code when it cannot
+client.sequences.discard_draft(id)  # drop the draft; the published steps stay
+```
+
 ### Segments, templates, opt-in forms
 
 ```python
@@ -524,7 +539,7 @@ integration requires.
 |----------|----------------|------------------|
 | Transactional Emails | `transactionals_read` -- get delivery status | `transactionals_write` -- send emails |
 | Subscribers | `subscribers_read` -- list, find | `subscribers_write` -- create, update, tag, deactivate, unsubscribe, redact |
-| Sequences | `sequences_read` -- list, get, list steps | `sequences_write` -- create, update, delete, manage steps, enroll subscribers |
+| Sequences | `sequences_read` -- list, get, list steps, draft | `sequences_write` -- create, update, delete, manage steps, publish, discard_draft, enroll subscribers |
 | Broadcasts | `broadcasts_read` -- list, get, statistics | `broadcasts_write` -- create, update, delete, send, schedule |
 | Segments | `segments_read` -- list, get | `segments_write` -- create, update, delete |
 | Templates | `templates_read` -- list, get, channel_design.get | `templates_write` -- create, update, delete |

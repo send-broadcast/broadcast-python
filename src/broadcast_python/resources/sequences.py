@@ -5,12 +5,21 @@ from .base import BaseResource
 Id = Union[str, int]
 
 
+def _version_params(version: Optional[str]) -> Dict[str, Any]:
+    """``version``: ``live`` (the published steps) or ``draft``, sent only when given (Broadcast 3.14+)."""
+    return {} if version is None else {"version": version}
+
+
 class Sequences(BaseResource):
     def list(self, **params: Any) -> Any:
         return self._get("/api/v1/sequences", params)
 
-    def get(self, id: Id, include_steps: bool = False) -> Any:  # noqa: A002
-        return self._get("/api/v1/sequences/{}".format(id), {"include_steps": True} if include_steps else {})
+    def get(self, id: Id, include_steps: bool = False, version: Optional[str] = None) -> Any:  # noqa: A002
+        """``include_steps`` adds the step summaries; ``version`` (``live`` or ``draft``,
+        Broadcast 3.14+) picks which steps. Default: the draft when one exists."""
+        params: Dict[str, Any] = {"include_steps": True} if include_steps else {}
+        params.update(_version_params(version))
+        return self._get("/api/v1/sequences/{}".format(id), params)
 
     def create(self, **attrs: Any) -> Any:
         """Nests the attributes under ``sequence``: the server reads ``params.require(:sequence)``,
@@ -71,16 +80,47 @@ class Sequences(BaseResource):
         """Why subscribers do or do not get the sequence email, in one read (Broadcast 3.13+)."""
         return self._get("/api/v1/sequences/{}/diagnostics".format(sequence_id))
 
+    # --- Draft and live versions (Broadcast 3.14+) ---
+    #
+    # While subscribers are on a sequence's steps (``live`` in the sequence JSON),
+    # step creates, updates, deletes and moves go to an unpublished draft (the
+    # response has the warning ``saved_to_draft``), and subscribers keep
+    # following the published steps until ``publish``.
+
+    def draft(self, sequence_id: Id) -> Any:
+        """The draft: what publishing it changes (added, changed, removed and moved
+        public step ids), the removed steps with subscribers and the step they move
+        to, and the errors that stop a publish (``publishable``). Read-only;
+        ``has_draft`` is false when there is no draft."""
+        return self._get("/api/v1/sequences/{}/draft".format(sequence_id))
+
+    def publish(self, sequence_id: Id) -> Any:
+        """Makes the draft the live version. Step ids stay the same; subscribers on
+        a removed step move to the next step that survives. Cannot be undone: read
+        ``draft`` first. Raises ValidationError (422) when there is no draft or it
+        is not valid (``errors[].code``: no_draft, entry_point_count,
+        missing_parent, missing_branches, invalid_step); nothing is changed then."""
+        return self._post("/api/v1/sequences/{}/publish".format(sequence_id))
+
+    def discard_draft(self, sequence_id: Id) -> Any:
+        """Deletes the draft; the published steps stay. Raises ValidationError
+        (422, code no_draft) when there is no draft."""
+        return self._delete("/api/v1/sequences/{}/draft".format(sequence_id))
+
     # --- Steps ---
     #
     # Steps hang off the sequences resource rather than a top-level one,
     # matching the nested routes.
 
-    def list_steps(self, sequence_id: Id) -> Any:
-        return self._get("/api/v1/sequences/{}/steps".format(sequence_id))
+    def list_steps(self, sequence_id: Id, version: Optional[str] = None) -> Any:
+        """``version``: ``live`` or ``draft`` (Broadcast 3.14+). Step ids are public ids in both."""
+        return self._get("/api/v1/sequences/{}/steps".format(sequence_id), _version_params(version))
 
-    def get_step(self, sequence_id: Id, step_id: Id) -> Any:
-        return self._get("/api/v1/sequences/{}/steps/{}".format(sequence_id, step_id))
+    def get_step(self, sequence_id: Id, step_id: Id, version: Optional[str] = None) -> Any:
+        # The verb and the path stay on one line: Broadcast's CI reads this file line by line
+        # to check that the SDK has every API operation (bin/rails openapi:coverage_check).
+        params = _version_params(version)
+        return self._get("/api/v1/sequences/{}/steps/{}".format(sequence_id, step_id), params)
 
     def create_step(self, sequence_id: Id, **attrs: Any) -> Any:
         """Nests the attributes under ``sequence_step``: the server reads ``params.require(:sequence_step)``,

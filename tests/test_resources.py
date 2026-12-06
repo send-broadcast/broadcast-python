@@ -315,6 +315,36 @@ class TestSequences(unittest.TestCase):
         client.sequences.delete_step(3, 9)
         self.assertEqual(opener.last["method"], "DELETE")
 
+    def test_draft_publish_and_discard(self):
+        client, opener, _ = make_client()
+        client.sequences.draft(3)
+        self.assertEqual(opener.last["method"], "GET")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/sequences/3/draft")
+
+        client.sequences.publish(3)
+        self.assertEqual(opener.last["method"], "POST")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/sequences/3/publish")
+
+        client.sequences.discard_draft(3)
+        self.assertEqual(opener.last["method"], "DELETE")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/sequences/3/draft")
+
+    def test_version_sent_only_when_given(self):
+        client, opener, _ = make_client()
+        client.sequences.list_steps(3, version="live")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/sequences/3/steps")
+        self.assertEqual(query_of(opener.last["url"]), {"version": ["live"]})
+
+        client.sequences.list_steps(3)
+        self.assertEqual(query_of(opener.last["url"]), {})
+
+        client.sequences.get_step(3, 9, version="draft")
+        self.assertEqual(path_of(opener.last["url"]), "/api/v1/sequences/3/steps/9")
+        self.assertEqual(query_of(opener.last["url"]), {"version": ["draft"]})
+
+        client.sequences.get(3, include_steps=True, version="live")
+        self.assertEqual(query_of(opener.last["url"]), {"include_steps": ["true"], "version": ["live"]})
+
 
 class TestTopics(unittest.TestCase):
     def test_topics(self):
